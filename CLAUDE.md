@@ -5,10 +5,9 @@ Danish apartment budget planner (Streamlit). Single file: `app.py` (899 lines). 
 
 ## Run
 ```bash
-python -m venv .venv
-source .venv/Scripts/activate   # Windows bash
-pip install -r requirements.txt
-streamlit run app.py
+uv venv
+uv pip install -r requirements.txt
+uv run streamlit run app.py
 ```
 
 ## Architecture — line map
