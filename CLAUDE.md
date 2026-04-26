@@ -1,7 +1,8 @@
 # Property App — Claude Code Context
 
 ## What it is
-Danish apartment budget planner (Streamlit). Single file: `app.py` (899 lines). No external APIs; all data hardcoded.
+Danish apartment budget planner (Streamlit). Targeted at foreign nationals buying in Denmark.
+All data hardcoded; no external APIs.
 
 ## Run
 ```bash
@@ -10,37 +11,45 @@ uv pip install -r requirements.txt
 uv run streamlit run app.py
 ```
 
-## Architecture — line map
-| Lines | Content | Read when |
-|-------|---------|-----------|
-| 1–117 | CSS / page styling | UI style task only |
-| 123–190 | Static data: `NEIGHBORHOODS` dict, `LOAN_PRODUCTS` list | Data update task |
-| 195–288 | Pure helpers | Logic/calculation task |
-| 294–345 | Sidebar inputs (`st.sidebar`) | Input/filter task |
-| 350–521 | Tab 1: Budget summary | Budget tab task |
-| 527–624 | Tab 2: Loan calculator | Loan tab task |
-| 630–697 | Tab 3: Market overview | Market tab task |
-| 703–790 | Tab 4: Lending rules | Rules tab task |
-| 796–898 | Tab 5: Tips & footer | Tips tab task |
+## Architecture — file map
+| File | Role | Read when |
+|------|------|-----------|
+| `app.py` | Entry point: sidebar, budget calc, tab dispatch (~100 lines) | Always |
+| `theme.py` | CSS injection + `COLORS` dict | UI style task only |
+| `.streamlit/config.toml` | Streamlit base theme | Theme task only |
+| `data/constants.py` | `MARKET_DATA`, `LOAN_PRODUCTS` | Data update task |
+| `helpers/calc.py` | `monthly_payment`, `total_interest`, `calc_max_budget`, `fmt_dkk` | Logic task |
+| `pages/budget/page.py` | Tab 1: budget summary + charts | Budget tab task |
+| `pages/loans/page.py` | Tab 2: loan comparison + sensitivity | Loan tab task |
+| `pages/market/page.py` | Tab 3: market treemap + scatter | Market tab task |
+| `pages/rules/page.py` | Tab 4: lending rules + compliance | Rules tab task |
+| `pages/foreigners/page.py` | Tab 5: legal status, docs, economy, timeline | Foreigners tab task |
+| `pages/tips/page.py` | Tab 6: negotiation tips + resources | Tips tab task |
 
-## Key helpers (L195–288)
+## Data flow
+```
+Sidebar inputs
+  → calc_max_budget()        (helpers/calc.py)
+  → budget_result dict
+  → inputs dict              (all sidebar values + budget_result)
+  → passed to every page.render(inputs)
+```
+
+## Key helpers (helpers/calc.py)
 ```python
 monthly_payment(principal, annual_rate, years) -> float
 total_interest(principal, annual_rate, years) -> float
-calc_max_budget(gross_income, savings, existing_debt, loan_type, selected_products) -> dict
+calc_max_budget(gross_annual_income, existing_debt, savings, realkredit_rate, bank_rate) -> dict
 fmt_dkk(amount) -> str
 ```
 
-## Data flow
-Sidebar inputs → `calc_max_budget()` → results dict → Tab 1 renders metrics/charts  
-Tab 2: local inputs → `monthly_payment()` / `total_interest()` per product  
-Tab 3: reads `NEIGHBORHOODS` directly  
+## Workflow hints
+- Add neighborhood: edit `MARKET_DATA` in `data/constants.py`, check `pages/market/page.py`
+- Add loan product: edit `LOAN_PRODUCTS` in `data/constants.py`, check `pages/loans/page.py`
+- Change colors: edit `COLORS` dict in `theme.py` and matching values in `.streamlit/config.toml`
+- Change calculation rule: edit `helpers/calc.py`, verify `pages/budget/page.py` metrics
+- Foreign nationals content: all in `pages/foreigners/page.py` as module-level list constants
+- Skip reading `theme.py` for logic tasks; skip reading page files for data-only tasks
 
 ## Standards
-See `STANDARDS.md`.
-
-## Workflow hints
-- To add a neighborhood: edit `NEIGHBORHOODS` dict (L123–190), check Tab 3 chart rendering
-- To add a loan product: edit `LOAN_PRODUCTS` list (L123–190), check Tab 2 table
-- To change a calculation rule: edit helpers (L195–288), verify Tab 1 metrics
-- Skip reading L1–117 unless the task is about colors, fonts, or card layout
+See `STANDARDS.md`. No file should exceed 400 lines.

@@ -2,7 +2,8 @@
 __pycache__/
 *.pyc
 *.pyo
-.streamlit/
+.streamlit/secrets.toml
 *.egg-info/
 dist/
 .env
+data/app.duckdb
